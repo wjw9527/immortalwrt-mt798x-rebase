@@ -186,14 +186,14 @@ jobs:
           # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray is not set
           # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray_Plugin is not set
           # CONFIG_PACKAGE_zram-swap is not set
-          # CONFIG_PACKAGE_kmod-zram is not set
+          CONFIG_PACKAGE_kmod-zram=y
           # CONFIG_PACKAGE_sqm-scripts is not set
           # CONFIG_PACKAGE_qos-scripts is not set
           # CONFIG_PACKAGE_mtkhqos_util is not set
           # CONFIG_PACKAGE_luci-app-sqm is not set
           # CONFIG_PACKAGE_luci-app-qos is not set
           # CONFIG_PACKAGE_luci-app-eqos-mtk is not set
-          # CONFIG_PACKAGE_luci-app-turboacc-mtk is not set
+          CONFIG_PACKAGE_luci-app-turboacc-mtk=y
           # CONFIG_PACKAGE_luci-app-upnp is not set
           # CONFIG_PACKAGE_miniupnpd is not set
           # CONFIG_PACKAGE_miniupnpd-nftables is not set
@@ -212,7 +212,7 @@ jobs:
             exit 1
           fi
 
-          for package in kmod-mt_wifi luci-app-mtwifi-cfg luci-app-autoreboot luci-app-vlmcsd vlmcsd luci-app-passwall hysteria tutuicmptunnel kmod-tutuicmptunnel; do
+          for package in kmod-zram luci-app-turboacc-mtk kmod-mt_wifi luci-app-mtwifi-cfg luci-app-autoreboot luci-app-vlmcsd vlmcsd luci-app-passwall hysteria tutuicmptunnel kmod-tutuicmptunnel; do
             if ! grep -Fxq "CONFIG_PACKAGE_${package}=y" .config; then
               echo "::error::Expected $package to be built into the firmware."
               exit 1
@@ -221,7 +221,7 @@ jobs:
 
           grep -Fxq 'CONFIG_MTK_MT_WIFI_DRIVER_VERSION_7661=y' .config
           grep -Fxq '# CONFIG_KERNEL_SWAP is not set' .config
-          if grep -E '^CONFIG_PACKAGE_(zram-swap|kmod-zram|sqm-scripts|qos-scripts|mtkhqos_util|luci-app-sqm|luci-app-qos|luci-app-eqos-mtk|luci-app-turboacc-mtk|luci-app-upnp|miniupnpd|miniupnpd-nftables|kmod-mt7915e|kmod-mt7981-firmware|mt7981-wo-firmware)=[ym]$' .config; then
+          if grep -E '^CONFIG_PACKAGE_(zram-swap|sqm-scripts|qos-scripts|mtkhqos_util|luci-app-sqm|luci-app-qos|luci-app-eqos-mtk|luci-app-upnp|miniupnpd|miniupnpd-nftables|kmod-mt7915e|kmod-mt7981-firmware|mt7981-wo-firmware)=[ym]$' .config; then
             echo '::error::Unexpected package in the minimal build.'
             exit 1
           fi
