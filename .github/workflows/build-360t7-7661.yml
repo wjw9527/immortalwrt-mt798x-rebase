@@ -40,11 +40,29 @@ jobs:
           path: package/tutuicmptunnel
           persist-credentials: false
 
+      - name: Check out the tumgrd package
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: hrimfaxi/openwrt-tumgrd
+          ref: 372f9fc6f4f8f983dca85eca5efa7ded2a41563c
+          path: package/tumgrd
+          persist-credentials: false
+
+      - name: Check out the Tumgrd LuCI interface
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: hrimfaxi/luci-app-tumgrd
+          ref: b56f33368217573c7bf380ff8e739f88fb7034aa
+          path: package/luci-app-tumgrd
+          persist-credentials: false
+
       - name: Set up feeds and configure the 360 T7 firmware
         run: |
           # Keep the kernel module and its userspace tools on the same source revision.
           sed -i 's/^PKG_SOURCE_VERSION:=HEAD$/PKG_SOURCE_VERSION:=683f96c094b8127969ec19b5f2692c0b067a2cbe/' \
             package/tutuicmptunnel/Makefile
+          sed -i 's/^PKG_SOURCE_VERSION:=HEAD$/PKG_SOURCE_VERSION:=42f80e0fe135286ccbd3c994b65e01244ed3c8ca/' \
+            package/tumgrd/Makefile
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
@@ -172,6 +190,7 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Hysteria=y
           CONFIG_PACKAGE_hysteria=y
           CONFIG_PACKAGE_tutuicmptunnel=y
+          CONFIG_PACKAGE_luci-app-tumgrd=y
           # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Haproxy is not set
           # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_NaiveProxy is not set
           # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client is not set
@@ -212,7 +231,7 @@ jobs:
             exit 1
           fi
 
-          for package in kmod-zram luci-app-turboacc-mtk kmod-mt_wifi luci-app-mtwifi-cfg luci-app-autoreboot luci-app-vlmcsd vlmcsd luci-app-passwall hysteria tutuicmptunnel kmod-tutuicmptunnel; do
+          for package in kmod-zram luci-app-turboacc-mtk kmod-mt_wifi luci-app-mtwifi-cfg luci-app-autoreboot luci-app-vlmcsd vlmcsd luci-app-passwall hysteria tutuicmptunnel kmod-tutuicmptunnel tumgrd luci-app-tumgrd; do
             if ! grep -Fxq "CONFIG_PACKAGE_${package}=y" .config; then
               echo "::error::Expected $package to be built into the firmware."
               exit 1
