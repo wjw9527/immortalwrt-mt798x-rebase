@@ -9,6 +9,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 355
+    env:
+      CCACHE_MAXSIZE: 2G
 
     steps:
       - name: Free runner disk space
@@ -73,6 +75,8 @@ jobs:
           CONFIG_TARGET_ROOTFS_SQUASHFS=y
           CONFIG_TARGET_ROOTFS_INITRAMFS=y
           CONFIG_INCLUDE_CONFIG=y
+          CONFIG_DEVEL=y
+          CONFIG_CCACHE=y
           # CONFIG_KERNEL_SWAP is not set
           CONFIG_CONNINFRA_AUTO_UP=y
           CONFIG_CONNINFRA_EMI_SUPPORT=y
@@ -239,6 +243,7 @@ jobs:
           done
 
           grep -Fxq 'CONFIG_MTK_MT_WIFI_DRIVER_VERSION_7661=y' .config
+          grep -Fxq 'CONFIG_CCACHE=y' .config
           grep -Fxq '# CONFIG_KERNEL_SWAP is not set' .config
           if grep -E '^CONFIG_PACKAGE_(zram-swap|sqm-scripts|qos-scripts|mtkhqos_util|luci-app-sqm|luci-app-qos|luci-app-eqos-mtk|luci-app-upnp|miniupnpd|miniupnpd-nftables|kmod-mt7915e|kmod-mt7981-firmware|mt7981-wo-firmware)=[ym]$' .config; then
             echo '::error::Unexpected package in the minimal build.'
@@ -255,10 +260,28 @@ jobs:
             exit 1
           fi
 
+      - name: Restore downloads cache
+        id: restore-downloads
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: dl
+          key: openwrt-dl-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: openwrt-dl-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Restore ccache cache
+        id: restore-ccache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .ccache
+          key: openwrt-ccache-v1-c0b6487-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: openwrt-ccache-v1-c0b6487-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Download sources
+        id: download
         run: make download -j8
 
       - name: Compile firmware
+        id: compile
         run: make -j"$(nproc)" V=s
 
       - name: Collect 360 T7 firmware
@@ -291,3 +314,17 @@ jobs:
           name: immortalwrt-25.12-qihoo-360t7-mtwifi-7661
           path: ${{ runner.temp }}/360t7-firmware/
           if-no-files-found: error
+
+      - name: Save downloads cache
+        if: ${{ !cancelled() && (steps.download.outcome == 'success' || steps.download.outcome == 'failure') && steps.restore-downloads.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: dl
+          key: ${{ steps.restore-downloads.outputs.cache-primary-key }}
+
+      - name: Save ccache cache
+        if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') && steps.restore-ccache.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .ccache
+          key: ${{ steps.restore-ccache.outputs.cache-primary-key }}
