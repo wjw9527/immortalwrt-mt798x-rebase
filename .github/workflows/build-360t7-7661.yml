@@ -65,6 +65,10 @@ jobs:
             package/tutuicmptunnel/Makefile
           sed -i 's/^PKG_SOURCE_VERSION:=HEAD$/PKG_SOURCE_VERSION:=42f80e0fe135286ccbd3c994b65e01244ed3c8ca/' \
             package/tumgrd/Makefile
+          # CMake needs the compiler executable and ccache as separate arguments.
+          grep -Fq 'CMAKE_C_COMPILER="$(TARGET_CC)"' package/tutuicmptunnel/Makefile
+          sed -i 's/CMAKE_C_COMPILER="$(TARGET_CC)"/CMAKE_C_COMPILER="$(TARGET_CC_NOCACHE)" -DCMAKE_C_COMPILER_LAUNCHER="$(if $(CONFIG_CCACHE),$(STAGING_DIR_HOST)\/bin\/ccache)"/' \
+            package/tutuicmptunnel/Makefile
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
